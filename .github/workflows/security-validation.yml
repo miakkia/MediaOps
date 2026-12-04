@@ -9,10 +9,10 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24.22.1'
       - name: Audit all npm dependencies
@@ -24,7 +24,7 @@ jobs:
           npm test
           npm run build
       - name: Build runtime image
-        run: docker build -t mediaops-security:local .
+        run: docker build --pull --no-cache -t mediaops-security:local .
       - name: Scan runtime image for vulnerabilities
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --exit-code 1 --severity HIGH,CRITICAL --no-progress mediaops-security:local
