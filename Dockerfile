@@ -1,8 +1,8 @@
-FROM node:24.22.1-bookworm-slim AS build
+FROM node:24.22.1-trixie-slim AS build
 
 WORKDIR /app
 
-# Keep Node 24 on the October 21, 2026 security release and apply Debian security fixes.
+# Keep Node 24 LTS and evaluate Debian Trixie security updates.
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
@@ -17,7 +17,7 @@ COPY src ./src
 RUN npm run build
 
 
-FROM node:24.22.1-bookworm-slim AS runtime
+FROM node:24.22.1-trixie-slim AS runtime
 
 ARG MEDIAOPS_BUILD_SHA=unknown
 ARG MEDIAOPS_BUILD_CHANNEL=unknown
