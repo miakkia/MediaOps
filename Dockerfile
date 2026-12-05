@@ -1,4 +1,4 @@
-FROM node:24.22.1-trixie-slim AS build
+FROM node:24.22.3-trixie-slim AS build
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ COPY src ./src
 RUN npm run build
 
 
-FROM node:24.22.1-trixie-slim AS runtime
+FROM node:24.22.3-trixie-slim AS runtime
 
 ARG MEDIAOPS_BUILD_SHA=unknown
 ARG MEDIAOPS_BUILD_CHANNEL=unknown
