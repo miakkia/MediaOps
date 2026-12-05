@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '24.22.1'
+          node-version: '24.22.3'
       - name: Audit all npm dependencies
         run: npm audit --audit-level=moderate
       - name: Install and validate combined changes
