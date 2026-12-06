@@ -30,7 +30,7 @@ jobs:
         env:
           NODE_VERSION: ${{ matrix.node }}
         run: |
-          sed "s/node:24.22.3-alpine/node:${NODE_VERSION}-alpine/g" Dockerfile > Dockerfile.comparison
+          sed "s/node:26.13.1-alpine/node:${NODE_VERSION}-alpine/g" Dockerfile > Dockerfile.comparison
           docker build --pull --no-cache -f Dockerfile.comparison -t mediaops-comparison:local .
           docker image inspect mediaops-comparison:local --format 'Image bytes: {{.Size}}'
       - name: Runtime compatibility and HTTP smoke test
@@ -42,7 +42,7 @@ jobs:
             import {performance} from "node:perf_hooks";
             const start=performance.now();
             await import("discord.js"); await import("dotenv");
-            assert.notEqual(process.getuid(),0);
+            assert.equal(process.getuid(),999); assert.equal(process.getgid(),999);
             await fs.writeFile("/data/.smoke","ok");
             assert.equal(await fs.readFile("/data/.smoke","utf8"),"ok");
             await fs.unlink("/data/.smoke");
