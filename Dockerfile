@@ -1,8 +1,8 @@
-FROM node:24.22.3-alpine AS build
+FROM node:26.13.1-alpine AS build
 
 WORKDIR /app
 
-# Keep Node 24 LTS and apply Alpine security updates.
+# Keep Node 26 LTS and apply Alpine security updates.
 RUN apk upgrade --no-cache
 
 COPY package.json package-lock.json ./
@@ -15,7 +15,7 @@ COPY src ./src
 RUN npm run build
 
 
-FROM node:24.22.3-alpine AS runtime
+FROM node:26.13.1-alpine AS runtime
 
 ARG MEDIAOPS_BUILD_SHA=unknown
 ARG MEDIAOPS_BUILD_CHANNEL=unknown
@@ -27,9 +27,7 @@ ENV MEDIAOPS_BUILD_CHANNEL=${MEDIAOPS_BUILD_CHANNEL}
 WORKDIR /app
 
 # Apply Alpine security fixes and retain a non-root runtime.
-RUN apk upgrade --no-cache \
-    && addgroup -S -g 999 mediaops \
-    && adduser -S -u 999 -G mediaops mediaops
+RUN apk upgrade --no-cache
 
 COPY package.json package-lock.json ./
 
@@ -43,9 +41,9 @@ RUN npm ci --omit=dev \
 COPY --from=build /app/dist ./dist
 
 RUN mkdir -p /data \
-    && chown -R mediaops:mediaops /app /data
+    && chown -R 999:999 /app /data
 
-USER mediaops
+USER 999:999
 
 ENV MEDIAOPS_DATA_DIR=/data
 
