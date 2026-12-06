@@ -28,8 +28,8 @@ WORKDIR /app
 
 # Apply Alpine security fixes and retain a non-root runtime.
 RUN apk upgrade --no-cache \
-    && addgroup -S mediaops \
-    && adduser -S -G mediaops mediaops
+    && addgroup -S -g 999 mediaops \
+    && adduser -S -u 999 -G mediaops mediaops
 
 COPY package.json package-lock.json ./
 
