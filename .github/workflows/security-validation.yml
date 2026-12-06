@@ -25,6 +25,10 @@ jobs:
           npm run build
       - name: Build runtime image
         run: docker build --pull --no-cache -t mediaops-security:local .
+      - name: Smoke test runtime
+        run: |
+          docker run --rm --entrypoint node mediaops-security:local --version
+          docker run --rm --entrypoint node mediaops-security:local --input-type=module -e 'await import("discord.js"); await import("dotenv"); if(process.getuid()===0) process.exit(1); await import("node:fs/promises").then(fs=>fs.access("/data",2))'
       - name: Scan runtime image for vulnerabilities
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --exit-code 1 --severity HIGH,CRITICAL --no-progress mediaops-security:local
