@@ -1,11 +1,9 @@
-FROM node:24.22.3-trixie-slim AS build
+FROM node:24.22.3-alpine AS build
 
 WORKDIR /app
 
-# Keep Node 24 LTS and evaluate Debian Trixie security updates.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+# Keep Node 24 LTS and apply Alpine security updates.
+RUN apk upgrade --no-cache
 
 COPY package.json package-lock.json ./
 
@@ -17,7 +15,7 @@ COPY src ./src
 RUN npm run build
 
 
-FROM node:24.22.3-trixie-slim AS runtime
+FROM node:24.22.3-alpine AS runtime
 
 ARG MEDIAOPS_BUILD_SHA=unknown
 ARG MEDIAOPS_BUILD_CHANNEL=unknown
@@ -28,12 +26,10 @@ ENV MEDIAOPS_BUILD_CHANNEL=${MEDIAOPS_BUILD_CHANNEL}
 
 WORKDIR /app
 
-# Apply available Debian security fixes without moving MediaOps to a new Node major.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system mediaops \
-    && useradd --system --gid mediaops --create-home mediaops
+# Apply Alpine security fixes and retain a non-root runtime.
+RUN apk upgrade --no-cache \
+    && addgroup -S mediaops \
+    && adduser -S -G mediaops mediaops
 
 COPY package.json package-lock.json ./
 
