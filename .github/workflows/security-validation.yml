@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '24.22.3'
+          node-version: '26.13.1'
       - name: Audit all npm dependencies
         run: npm audit --audit-level=moderate
       - name: Install and validate combined changes
@@ -34,7 +34,7 @@ jobs:
           mkdir -p /tmp/mediaops-existing
           sudo chown 999:999 /tmp/mediaops-existing
           sudo chmod 755 /tmp/mediaops-existing
-          docker run --rm -v /tmp/mediaops-existing:/data --entrypoint node mediaops-security:local -e 'const fs=require("node:fs"); fs.writeFileSync("/data/.smoke","ok"); fs.unlinkSync("/data/.smoke")'
+          docker run --rm -v /tmp/mediaops-existing:/data --entrypoint node mediaops-security:local -e 'const fs=require("node:fs"); fs.writeFileSync("/data/.smoke","ok"); fs.renameSync("/data/.smoke","/data/.smoke-renamed"); fs.unlinkSync("/data/.smoke-renamed")'
       - name: Scan runtime image for vulnerabilities
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --exit-code 1 --severity HIGH,CRITICAL --no-progress mediaops-security:local
