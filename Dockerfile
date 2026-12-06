@@ -1,11 +1,9 @@
-FROM node:24.22.1-bookworm-slim AS build
+FROM node:26.13.1-alpine AS build
 
 WORKDIR /app
 
-# Keep Node 24 on the October 21, 2026 security release and apply Debian security fixes.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+# Keep Node 26 LTS and apply Alpine security updates.
+RUN apk upgrade --no-cache
 
 COPY package.json package-lock.json ./
 
@@ -17,7 +15,7 @@ COPY src ./src
 RUN npm run build
 
 
-FROM node:24.22.1-bookworm-slim AS runtime
+FROM node:26.13.1-alpine AS runtime
 
 ARG MEDIAOPS_BUILD_SHA=unknown
 ARG MEDIAOPS_BUILD_CHANNEL=unknown
@@ -28,12 +26,8 @@ ENV MEDIAOPS_BUILD_CHANNEL=${MEDIAOPS_BUILD_CHANNEL}
 
 WORKDIR /app
 
-# Apply available Debian security fixes without moving MediaOps to a new Node major.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system mediaops \
-    && useradd --system --gid mediaops --create-home mediaops
+# Apply Alpine security fixes and retain a non-root runtime.
+RUN apk upgrade --no-cache
 
 COPY package.json package-lock.json ./
 
@@ -47,9 +41,9 @@ RUN npm ci --omit=dev \
 COPY --from=build /app/dist ./dist
 
 RUN mkdir -p /data \
-    && chown -R mediaops:mediaops /app /data
+    && chown -R 999:999 /app /data
 
-USER mediaops
+USER 999:999
 
 ENV MEDIAOPS_DATA_DIR=/data
 
