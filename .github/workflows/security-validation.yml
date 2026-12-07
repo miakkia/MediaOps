@@ -1,0 +1,40 @@
+name: Security validation
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26.13.1'
+      - name: Audit all npm dependencies
+        run: npm audit --audit-level=moderate
+      - name: Install and validate combined changes
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Build runtime image
+        run: docker build --pull --no-cache -t mediaops-security:local .
+      - name: Smoke test runtime
+        run: |
+          docker run --rm --entrypoint node mediaops-security:local --version
+          docker run --rm --entrypoint node mediaops-security:local --input-type=module -e 'await import("discord.js"); await import("dotenv"); if(process.getuid()!==999 || process.getgid()!==999) process.exit(1); await import("node:fs/promises").then(fs=>fs.access("/data",2))'
+      - name: Verify existing bind mount permissions
+        run: |
+          mkdir -p /tmp/mediaops-existing
+          sudo chown 999:999 /tmp/mediaops-existing
+          sudo chmod 755 /tmp/mediaops-existing
+          docker run --rm -v /tmp/mediaops-existing:/data --entrypoint node mediaops-security:local -e 'const fs=require("node:fs"); fs.writeFileSync("/data/.smoke","ok"); fs.renameSync("/data/.smoke","/data/.smoke-renamed"); fs.unlinkSync("/data/.smoke-renamed")'
+      - name: Scan runtime image for vulnerabilities
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image --exit-code 1 --severity HIGH,CRITICAL --no-progress mediaops-security:local

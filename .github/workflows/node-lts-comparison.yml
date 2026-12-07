@@ -1,0 +1,62 @@
+name: Node LTS comparison
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24.22.3', '26.13.1']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Audit and test application
+        run: |
+          npm ci
+          npm audit --audit-level=moderate
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Build identical Alpine runtime
+        env:
+          NODE_VERSION: ${{ matrix.node }}
+        run: |
+          sed "s/node:26.13.1-alpine/node:${NODE_VERSION}-alpine/g" Dockerfile > Dockerfile.comparison
+          docker build --pull --no-cache -f Dockerfile.comparison -t mediaops-comparison:local .
+          docker image inspect mediaops-comparison:local --format 'Image bytes: {{.Size}}'
+      - name: Runtime compatibility and HTTP smoke test
+        run: |
+          docker run --rm --entrypoint node mediaops-comparison:local --input-type=module -e '
+            import assert from "node:assert/strict";
+            import fs from "node:fs/promises";
+            import http from "node:http";
+            import {performance} from "node:perf_hooks";
+            const start=performance.now();
+            await import("discord.js"); await import("dotenv");
+            assert.equal(process.getuid(),999); assert.equal(process.getgid(),999);
+            await fs.writeFile("/data/.smoke","ok");
+            assert.equal(await fs.readFile("/data/.smoke","utf8"),"ok");
+            await fs.unlink("/data/.smoke");
+            const server=http.createServer((req,res)=>res.end("ok"));
+            await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+            try {
+              const url="http://127.0.0.1:"+server.address().port;
+              for(let i=0;i<100;i++){const response=await fetch(url,{signal:AbortSignal.timeout(1000)});assert.equal(await response.text(),"ok");}
+            } finally {server.close();}
+            console.log(JSON.stringify({node:process.version,uid:process.getuid(),gid:process.getgid(),elapsedMs:performance.now()-start,rssBytes:process.memoryUsage().rss,cpu:process.cpuUsage()}));'
+      - name: Report all vulnerability severities
+        run: |
+          docker save mediaops-comparison:local -o /tmp/mediaops-image.tar
+          docker run --rm -v /tmp/mediaops-image.tar:/image.tar:ro aquasec/trivy:0.69.3 image --input /image.tar --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --no-progress
+      - name: Enforce HIGH and CRITICAL gate
+        run: |
+          docker run --rm -v /tmp/mediaops-image.tar:/image.tar:ro aquasec/trivy:0.69.3 image --input /image.tar --severity HIGH,CRITICAL --exit-code 1 --no-progress
