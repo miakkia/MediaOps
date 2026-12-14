@@ -1,4 +1,4 @@
-FROM node:26.13.1-alpine AS build
+FROM node:26.15.0-alpine AS build
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ COPY src ./src
 RUN npm run build
 
 
-FROM node:26.13.1-alpine AS runtime
+FROM node:26.15.0-alpine AS runtime
 
 ARG MEDIAOPS_BUILD_SHA=unknown
 ARG MEDIAOPS_BUILD_CHANNEL=unknown
