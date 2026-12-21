@@ -6,6 +6,19 @@ All notable changes to MediaOps are documented here.
 
 Future changes will be documented here before the next release.
 
+## [1.2.3] - 2026-12-21
+
+### Security maintenance
+
+- Update both Node.js image stages to 26.15.1 LTS on Alpine 3.24 (critical CVE-2026-143945 and December 9 security fixes).
+- Resolve the Discord.js transitive HTTP dependency Undici to 6.29.2 (four December security fixes).
+- Update the companion Router to Python 3.13.18 on Alpine 3.24, refresh Alpine security packages, and retain patched urllib3/certifi minimums.
+- Require explicit runtime security checks and image scans before publishing; weekly scans cover both published stable images.
+- Make automated test discovery explicit so root-level and nested tests are executed.
+- Preserve existing provider configuration, persistent data and non-root identities. No feature or provider migration is intended.
+
+See [the v1.2.3 release notes](docs/releases/v1.2.3.md) for the advisory details and upgrade steps.
+
 ## [1.2.2] - 2026-09-23
 
 ### Corrective maintenance release

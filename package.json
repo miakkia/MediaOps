@@ -1,6 +1,6 @@
 {
   "name": "mediaops",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "MediaOps is an open-source platform that brings together Discord, media servers, request systems, watch parties, notifications, automation and community management into one modern solution for homelab enthusiasts and media server administrators.",
   "type": "module",
   "main": "dist/index.js",
@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/**/*.test.ts"
+    "test": "node --import tsx --test \"tests/**/*.test.ts\""
   },
   "repository": {
     "type": "git",

@@ -89,7 +89,7 @@ export async function jellyfinFetch(
               'application/json',
 
             Authorization:
-              `MediaBrowser Client="MediaOps", Device="MediaOps", DeviceId="mediaops", Version="1.2.2", Token="${apiKey}"`,
+              `MediaBrowser Client="MediaOps", Device="MediaOps", DeviceId="mediaops", Version="1.2.3", Token="${apiKey}"`,
           },
 
           redirect:

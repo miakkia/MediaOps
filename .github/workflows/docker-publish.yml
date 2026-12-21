@@ -19,7 +19,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 env:
   REGISTRY: ghcr.io
@@ -32,15 +31,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: '26.15.1'
           cache: npm
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.13.15'
       - name: Verify package versions are synchronized
         shell: bash
         run: |
@@ -73,21 +70,21 @@ jobs:
         run: npm test
       - name: Build application
         run: npm run build
-      - name: Validate MediaOps Discord Router syntax
-        run: python -m py_compile addons/ombi-discord-router/app.py addons/ombi-discord-router/provider_router.py
-      - name: Audit router Python dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install --disable-pip-version-check pip-audit
-          python -m pip install --disable-pip-version-check \
-            flask==3.1.3 \
-            requests==2.34.2 \
-            'urllib3>=2.7.0,<3' \
-            gunicorn==26.2.0
-          python -m pip_audit
       - name: Build MediaOps Discord Router addon
-        run: docker build -t mediaops-ombi-discord-router:test addons/ombi-discord-router
+        run: docker build --pull --no-cache -t mediaops-ombi-discord-router:test addons/ombi-discord-router
+      - name: Verify patched Router runtime
+        run: |
+          docker run --rm --entrypoint python mediaops-ombi-discord-router:test -c 'import sys; assert (3,13,18) <= sys.version_info[:3] < (3,14,0), sys.version; print(sys.version)'
+      - name: Validate Router syntax and audit installed Python dependencies
+        run: |
+          docker run --rm --user 0 --entrypoint sh mediaops-ombi-discord-router:test -ec '
+            python -m py_compile /app/app.py /app/provider_router.py
+            python -m pip freeze --all > /tmp/router-requirements.txt
+            python -m pip install --disable-pip-version-check --no-cache-dir pip-audit
+            python -m pip_audit --no-deps -r /tmp/router-requirements.txt'
+      - name: Scan Router runtime image for HIGH/CRITICAL vulnerabilities
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --exit-code 1 --severity HIGH,CRITICAL --no-progress mediaops-ombi-discord-router:test
       - name: Smoke test Router with read-only root filesystem
         shell: bash
         run: |
@@ -123,9 +120,20 @@ jobs:
             exit 1
           fi
 
-  build-and-push:
-    needs: validate
+  # The independent Security validation workflow runs on pull requests.
+  # Run the same runtime security gate before every non-PR publication.
+  security-gate:
     if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security-validation.yml
+
+  build-and-push:
+    needs: [validate, security-gate]
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -184,23 +192,23 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          pull: true
+          no-cache: true
           tags: ${{ steps.mediaops-meta.outputs.tags }}
           labels: ${{ steps.mediaops-meta.outputs.labels }}
           build-args: |
             MEDIAOPS_BUILD_SHA=${{ github.sha }}
             MEDIAOPS_BUILD_CHANNEL=${{ env.MEDIAOPS_BUILD_CHANNEL }}
-          cache-from: type=gha,scope=mediaops
-          cache-to: type=gha,mode=max,scope=mediaops
       - name: Build and push MediaOps Discord Router
         uses: docker/build-push-action@v7
         with:
           context: ./addons/ombi-discord-router
           file: ./addons/ombi-discord-router/Dockerfile
           push: true
+          pull: true
+          no-cache: true
           tags: ${{ steps.router-meta.outputs.tags }}
           labels: ${{ steps.router-meta.outputs.labels }}
-          cache-from: type=gha,scope=ombi-discord-router
-          cache-to: type=gha,mode=max,scope=ombi-discord-router
 
   publish-github-release:
     needs: build-and-push

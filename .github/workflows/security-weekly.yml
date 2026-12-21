@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26.15.1'
           cache: npm
       - name: Install locked dependencies
         run: npm ci --ignore-scripts
@@ -25,14 +25,29 @@ jobs:
         run: npm run typecheck
       - name: Run tests
         run: npm test
-      - name: Build container for scanning
-        run: docker build --pull -t security-scan:${{ github.sha }} .
-      - name: Scan container for HIGH/CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: security-scan:${{ github.sha }}
-          format: table
-          exit-code: '1'
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'HIGH,CRITICAL'
+      - name: Pull published stable images
+        run: |
+          docker pull ghcr.io/miakkia/mediaops:latest
+          docker pull ghcr.io/miakkia/mediaops-ombi-discord-router:latest
+      - name: Verify published runtimes meet security floors
+        run: |
+          docker run --rm --entrypoint node ghcr.io/miakkia/mediaops:latest -e '
+            const assert = require("node:assert/strict");
+            const [major, minor, patch] = process.versions.node.split(".").map(Number);
+            assert.ok(major === 26 && (minor > 15 || (minor === 15 && patch >= 1)), process.version);
+            const version = require("undici/package.json").version;
+            const [uMajor, uMinor, uPatch] = version.split(".").map(Number);
+            assert.ok(uMajor === 6 && (uMinor > 29 || (uMinor === 29 && uPatch >= 2)), version);
+            console.log("Patched runtime:", process.version, "undici:", version);'
+          docker run --rm --entrypoint python ghcr.io/miakkia/mediaops-ombi-discord-router:latest -c 'import sys; assert (3,13,18) <= sys.version_info[:3] < (3,14,0), sys.version; print(sys.version)'
+      - name: Scan both published images for HIGH/CRITICAL vulnerabilities
+        if: always()
+        run: |
+          result=0
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          for image in ghcr.io/miakkia/mediaops:latest ghcr.io/miakkia/mediaops-ombi-discord-router:latest; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+              aquasec/trivy:0.77.0 image --exit-code 1 --severity HIGH,CRITICAL --no-progress "$image" || result=1
+          done
+          exit "$result"

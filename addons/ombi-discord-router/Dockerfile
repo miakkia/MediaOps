@@ -1,11 +1,13 @@
-FROM python:3.13.15-alpine
+FROM python:3.13.18-alpine3.24
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir \
+RUN apk upgrade --no-cache \
+    && pip install --no-cache-dir \
     flask==3.1.3 \
     requests==2.34.2 \
-    'urllib3>=2.7.0,<3' \
+    'urllib3>=2.8.0,<3' \
+    'certifi>=2026.10.19' \
     gunicorn==26.2.0 \
     && mkdir -p /data \
     && chown 1000:1000 /data

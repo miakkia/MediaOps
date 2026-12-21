@@ -11,12 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['24.22.3', '26.13.1']
+        node: ['24.24.0', '26.15.1']
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
       - name: Audit and test application
@@ -30,7 +30,8 @@ jobs:
         env:
           NODE_VERSION: ${{ matrix.node }}
         run: |
-          sed "s/node:26.13.1-alpine/node:${NODE_VERSION}-alpine/g" Dockerfile > Dockerfile.comparison
+          sed -E "s|^FROM node:[^ ]+-alpine3\.24 |FROM node:${NODE_VERSION}-alpine3.24 |" Dockerfile > Dockerfile.comparison
+          test "$(grep -c "^FROM node:${NODE_VERSION}-alpine3.24 " Dockerfile.comparison)" -eq 2
           docker build --pull --no-cache -f Dockerfile.comparison -t mediaops-comparison:local .
           docker image inspect mediaops-comparison:local --format 'Image bytes: {{.Size}}'
       - name: Runtime compatibility and HTTP smoke test
@@ -56,7 +57,7 @@ jobs:
       - name: Report all vulnerability severities
         run: |
           docker save mediaops-comparison:local -o /tmp/mediaops-image.tar
-          docker run --rm -v /tmp/mediaops-image.tar:/image.tar:ro aquasec/trivy:0.69.3 image --input /image.tar --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --no-progress
+          docker run --rm -v /tmp/mediaops-image.tar:/image.tar:ro aquasec/trivy:0.77.0 image --input /image.tar --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --no-progress
       - name: Enforce HIGH and CRITICAL gate
         run: |
-          docker run --rm -v /tmp/mediaops-image.tar:/image.tar:ro aquasec/trivy:0.69.3 image --input /image.tar --severity HIGH,CRITICAL --exit-code 1 --no-progress
+          docker run --rm -v /tmp/mediaops-image.tar:/image.tar:ro aquasec/trivy:0.77.0 image --input /image.tar --severity HIGH,CRITICAL --exit-code 1 --no-progress
