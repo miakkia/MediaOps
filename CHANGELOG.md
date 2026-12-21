@@ -13,6 +13,7 @@ Future changes will be documented here before the next release.
 - Update both Node.js image stages to 26.15.1 LTS on Alpine 3.24 (critical CVE-2026-143945 and December 9 security fixes).
 - Resolve the Discord.js transitive HTTP dependency Undici to 6.29.2 (four December security fixes).
 - Update the companion Router to Python 3.13.18 on Alpine 3.24, refresh Alpine security packages, and retain patched urllib3/certifi minimums.
+- Remove pip/ensurepip and their bundled vulnerable libraries from the production Router; audit installed packages in a separate tooling container.
 - Require explicit runtime security checks and image scans before publishing; weekly scans cover both published stable images.
 - Make automated test discovery explicit so root-level and nested tests are executed.
 - Preserve existing provider configuration, persistent data and non-root identities. No feature or provider migration is intended.

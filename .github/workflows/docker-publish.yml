@@ -74,12 +74,16 @@ jobs:
         run: docker build --pull --no-cache -t mediaops-ombi-discord-router:test addons/ombi-discord-router
       - name: Verify patched Router runtime
         run: |
-          docker run --rm --entrypoint python mediaops-ombi-discord-router:test -c 'import sys; assert (3,13,18) <= sys.version_info[:3] < (3,14,0), sys.version; print(sys.version)'
+          docker run --rm --entrypoint python mediaops-ombi-discord-router:test -c 'import sys, importlib.util; assert (3,13,18) <= sys.version_info[:3] < (3,14,0), sys.version; assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("ensurepip") is None; print(sys.version)'
       - name: Validate Router syntax and audit installed Python dependencies
         run: |
-          docker run --rm --user 0 --entrypoint sh mediaops-ombi-discord-router:test -ec '
-            python -m py_compile /app/app.py /app/provider_router.py
-            python -m pip freeze --all > /tmp/router-requirements.txt
+          docker run --rm --user 0 --entrypoint python mediaops-ombi-discord-router:test -m py_compile /app/app.py /app/provider_router.py
+          docker run --rm --entrypoint python mediaops-ombi-discord-router:test -c 'from importlib.metadata import distributions; print("\n".join(sorted("{}=={}".format(d.metadata["Name"], d.version) for d in distributions())))' > "$RUNNER_TEMP/router-requirements.txt"
+          test -s "$RUNNER_TEMP/router-requirements.txt"
+          # Audit the exact installed versions in a disposable tooling container:
+          # pip and pip-audit are never installed into the runtime image.
+          docker run --rm -v "$RUNNER_TEMP/router-requirements.txt:/tmp/router-requirements.txt:ro" --entrypoint sh python:3.13.18-alpine3.24 -ec '
+            python -m pip install --disable-pip-version-check --no-cache-dir --upgrade pip==26.3
             python -m pip install --disable-pip-version-check --no-cache-dir pip-audit
             python -m pip_audit --no-deps -r /tmp/router-requirements.txt'
       - name: Scan Router runtime image for HIGH/CRITICAL vulnerabilities

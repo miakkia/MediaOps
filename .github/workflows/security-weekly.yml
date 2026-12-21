@@ -39,7 +39,7 @@ jobs:
             const [uMajor, uMinor, uPatch] = version.split(".").map(Number);
             assert.ok(uMajor === 6 && (uMinor > 29 || (uMinor === 29 && uPatch >= 2)), version);
             console.log("Patched runtime:", process.version, "undici:", version);'
-          docker run --rm --entrypoint python ghcr.io/miakkia/mediaops-ombi-discord-router:latest -c 'import sys; assert (3,13,18) <= sys.version_info[:3] < (3,14,0), sys.version; print(sys.version)'
+          docker run --rm --entrypoint python ghcr.io/miakkia/mediaops-ombi-discord-router:latest -c 'import sys, importlib.util; assert (3,13,18) <= sys.version_info[:3] < (3,14,0), sys.version; assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("ensurepip") is None; print(sys.version)'
       - name: Scan both published images for HIGH/CRITICAL vulnerabilities
         if: always()
         run: |
