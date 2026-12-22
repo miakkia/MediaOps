@@ -1,12 +1,20 @@
-FROM python:3.13.15-alpine
+FROM python:3.13.18-alpine3.24
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir \
+# Install runtime dependencies with a patched installer, then remove package tooling
+# and its vendored libraries. The running Router does not install packages.
+RUN apk upgrade --no-cache \
+    && python -m pip install --no-cache-dir --upgrade pip==26.3 \
+    && python -m pip install --no-cache-dir \
     flask==3.1.3 \
     requests==2.34.2 \
-    'urllib3>=2.7.0,<3' \
+    'urllib3>=2.8.0,<3' \
+    'certifi>=2026.10.19' \
     gunicorn==26.2.0 \
+    && python -m pip uninstall --yes pip \
+    && rm -rf /usr/local/lib/python3.13/ensurepip \
+    && rm -f /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
     && mkdir -p /data \
     && chown 1000:1000 /data
 

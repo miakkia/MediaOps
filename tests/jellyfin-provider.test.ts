@@ -127,7 +127,7 @@ test('Jellyfin provider reads system information', async () => {
         headers.get(
           'Authorization',
         ),
-        'MediaBrowser Client="MediaOps", Device="MediaOps", DeviceId="mediaops", Version="1.2.2", Token="test-token"',
+        'MediaBrowser Client="MediaOps", Device="MediaOps", DeviceId="mediaops", Version="1.2.3", Token="test-token"',
       );
 
       assert.equal(
