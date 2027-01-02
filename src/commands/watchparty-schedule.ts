@@ -1,3 +1,4 @@
+import { neutralizeMentions } from '../services/discord-mentions.js';
 import {
   ChatInputCommandInteraction,
   MessageFlags,
@@ -277,7 +278,7 @@ export async function execute(
             `${t(
               locale,
               'watchparty.scheduling.movie',
-            )}: **${movie.name.replace(/@/g, '@\u200b')}**${year}\n` +
+            )}: **${neutralizeMentions(movie.name)}**${year}\n` +
 
             `${t(
               locale,
