@@ -29,6 +29,7 @@ async function sendWatchPartyReminders(client: Client): Promise<void> {
       }
       const reminderMessage = await channel.send({
         content: buildWatchPartyReminderContent(party, reminderLocale),
+        allowedMentions: { parse: [] },
       });
       // Store the message identity before marking the reminder complete. This
       // makes cancellation cleanup restart-safe while a failed send remains
