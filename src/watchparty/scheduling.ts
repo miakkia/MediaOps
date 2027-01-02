@@ -92,11 +92,11 @@ export async function scheduleWatchParty(input: ScheduleWatchPartyInput): Promis
     content:
       '@here\n\n' +
       `${t(input.locale, 'watchparty.scheduling.title')}\n\n` +
-      `${t(input.locale, 'watchparty.scheduling.movie')}: **${input.movie.name}**${year}\n` +
+      `${t(input.locale, 'watchparty.scheduling.movie')}: **${input.movie.name.replace(/@/g, '@\u200b')}**${year}\n` +
       `${t(input.locale, 'watchparty.scheduling.organizer')}: <@${input.organizerDiscordId}>\n` +
       `${t(input.locale, 'watchparty.scheduling.scheduledFor')}: <t:${timestamp}:F>\n` +
       `${t(input.locale, 'watchparty.scheduling.relativeTime')}: <t:${timestamp}:R>`,
-    allowedMentions: { parse: ['everyone', 'users'] },
+    allowedMentions: { parse: ['everyone'], users: [input.organizerDiscordId] },
     components: [rsvpRow],
   });
 
