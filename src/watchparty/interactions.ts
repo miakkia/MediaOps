@@ -192,6 +192,7 @@ export async function handleWatchPartyButton(
         );
 
       await interaction.message.edit({
+        allowedMentions: { parse: [] },
         content:
           renderedMessage.content,
 
@@ -336,6 +337,7 @@ export async function handleWatchPartyButton(
           );
 
         await interaction.message.edit({
+          allowedMentions: { parse: [] },
           content:
             renderedMessage.content,
 
@@ -415,6 +417,7 @@ export async function handleWatchPartyButton(
       );
 
     await interaction.message.edit({
+      allowedMentions: { parse: [] },
       content:
         renderedMessage.content,
 
