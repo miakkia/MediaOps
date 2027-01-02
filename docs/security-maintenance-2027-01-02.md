@@ -16,6 +16,8 @@ Router authentication remains off by default for existing installations. Configu
 
 Discord command permission overrides cannot bypass the application's declared runtime permission requirements. Public Watch Party actions remain public.
 
+Pre-token `/request` buttons now expire rather than allowing a submission without requester-bound context. Users with old open request controls must run `/request` again. Current token-based controls retain their existing workflow; confirmation and cancellation require the owning Discord user, and a selection is single-use.
+
 ## Release gate
 
 Before merging or publishing, review all CI results for the final commit, dependency and image audits, and the PR diff. Verify intended Watch Party notifications, public and restricted commands, provider requests, and router authentication on a non-production deployment. Preserve existing data and configuration. No release or deployment is implied by this document.
