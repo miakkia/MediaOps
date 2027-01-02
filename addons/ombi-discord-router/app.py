@@ -207,6 +207,7 @@ def webhook_url(**params):
 
 
 def discord_post(url, payload):
+    payload = {**payload, "allowed_mentions": {"parse": []}}
     response = requests.post(url, json=payload, timeout=15, allow_redirects=False)
     if 200 <= response.status_code < 300:
         return response
@@ -312,7 +313,7 @@ def refresh_forum_starter_message(thread_id, message_id, data, status):
     try:
         response = requests.patch(
             url,
-            json={"embeds": [build_embed(data, status)]},
+            json={"embeds": [build_embed(data, status)], "allowed_mentions": {"parse": []}},
             timeout=15,
             allow_redirects=False,
         )
