@@ -1,3 +1,5 @@
+import { readBoundedImage } from './bounded-image.js';
+
 import 'dotenv/config';
 
 import {
@@ -380,17 +382,7 @@ async function getEmbyImage(
     return undefined;
   }
 
-  const contentType = response.headers.get('content-type')
-    ?.split(';', 1)[0]?.trim().toLowerCase();
-  if (!contentType?.startsWith('image/')) return undefined;
-
-  const contentLength = Number.parseInt(response.headers.get('content-length') ?? '', 10);
-  if (Number.isFinite(contentLength) && contentLength > MAX_POSTER_BYTES) return undefined;
-
-  const buffer = await response.arrayBuffer();
-  if (buffer.byteLength === 0 || buffer.byteLength > MAX_POSTER_BYTES) return undefined;
-
-  return { data: new Uint8Array(buffer), contentType };
+  return readBoundedImage(response, MAX_POSTER_BYTES);
 }
 
 export async function getEmbyPoster(itemId: string): Promise<EmbyMediaPoster | undefined> {

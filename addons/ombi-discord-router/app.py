@@ -207,8 +207,8 @@ def webhook_url(**params):
 
 
 def discord_post(url, payload):
-    response = requests.post(url, json=payload, timeout=15)
-    if response.ok:
+    response = requests.post(url, json=payload, timeout=15, allow_redirects=False)
+    if 200 <= response.status_code < 300:
         return response
     body = response.text.strip().replace("\n", " ")[:300]
     suffix = f": {body}" if body else ""
@@ -318,7 +318,7 @@ def refresh_forum_starter_message(thread_id, message_id, data, status):
         )
     except requests.RequestException:
         return False
-    return response.ok
+    return 200 <= response.status_code < 300
 
 
 def update_thread_tags(thread_id, media_type, status_tag):
@@ -332,8 +332,9 @@ def update_thread_tags(thread_id, media_type, status_tag):
         json=payload,
         timeout=15,
         headers={"Authorization": f"Bot {token}"},
+        allow_redirects=False,
     )
-    if response.ok:
+    if 200 <= response.status_code < 300:
         return
     body = response.text.strip().replace("\n", " ")[:300]
     suffix = f": {body}" if body else ""
@@ -643,7 +644,7 @@ def _ombi_api_get(path):
         timeout=15,
         allow_redirects=False,
     )
-    if not response.ok:
+    if not 200 <= response.status_code < 300:
         raise RuntimeError(f"Ombi reconciliation returned HTTP {response.status_code}")
     try:
         payload = response.json()
@@ -670,7 +671,7 @@ def _ombi_api_get_object(path):
         )
     except requests.RequestException:
         return None
-    if not response.ok:
+    if not 200 <= response.status_code < 300:
         return None
     try:
         payload = response.json()
