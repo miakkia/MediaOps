@@ -1,3 +1,4 @@
+import { neutralizeMentions } from '../services/discord-mentions.js';
 import type {
   ChatInputCommandInteraction,
   Guild,
@@ -92,7 +93,7 @@ export async function scheduleWatchParty(input: ScheduleWatchPartyInput): Promis
     content:
       '@here\n\n' +
       `${t(input.locale, 'watchparty.scheduling.title')}\n\n` +
-      `${t(input.locale, 'watchparty.scheduling.movie')}: **${input.movie.name.replace(/@/g, '@\u200b')}**${year}\n` +
+      `${t(input.locale, 'watchparty.scheduling.movie')}: **${neutralizeMentions(input.movie.name)}**${year}\n` +
       `${t(input.locale, 'watchparty.scheduling.organizer')}: <@${input.organizerDiscordId}>\n` +
       `${t(input.locale, 'watchparty.scheduling.scheduledFor')}: <t:${timestamp}:F>\n` +
       `${t(input.locale, 'watchparty.scheduling.relativeTime')}: <t:${timestamp}:R>`,
