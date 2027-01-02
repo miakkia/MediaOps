@@ -86,6 +86,16 @@ jobs:
             python -m pip install --disable-pip-version-check --no-cache-dir --upgrade pip==26.3
             python -m pip install --disable-pip-version-check --no-cache-dir pip-audit
             python -m pip_audit --no-deps -r /tmp/router-requirements.txt'
+      - name: Run isolated Router security tests
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /data:uid=1000,gid=1000 \
+            -e PYTHONPATH=/app -e PYTHONDONTWRITEBYTECODE=1 \
+            -e MEDIA_REQUESTS_WEBHOOK=https://discord.invalid/api/webhooks/test/test \
+            -e MEDIA_TAG_REQUESTED=1001 -e MEDIA_TAG_PROCESSING=1002 \
+            -e MEDIA_TAG_AVAILABLE=1003 -e MEDIA_TAG_FAILED=1004 \
+            -e MEDIA_TAG_DENIED=1005 -e MEDIA_TAG_MOVIE=1006 -e MEDIA_TAG_SERIES=1007 \
+            -v "$PWD/addons/ombi-discord-router/test_security.py:/tmp/test_security.py:ro" \
+            --entrypoint python mediaops-ombi-discord-router:test /tmp/test_security.py
       - name: Scan Router runtime image for HIGH/CRITICAL vulnerabilities
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image --exit-code 1 --severity HIGH,CRITICAL --no-progress mediaops-ombi-discord-router:test
