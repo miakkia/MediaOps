@@ -1,0 +1,23 @@
+# Security maintenance — 2027-01-02
+
+## Changes under validation
+
+- Compatible npm dependency updates, including ws 8.23.4.
+- Sanitized application and router logging; access logs omit request paths and queries.
+- Bounded media image downloads and rejected outbound HTTP redirects.
+- Runtime enforcement of declared Discord slash command permissions.
+- Default denial of unsolicited Discord mentions. Scheduled announcements retain explicitly intended mentions.
+- Router webhook authentication rejects invalid modes and missing secrets when authentication is enabled.
+- Isolated router functional tests and command authorization regression tests.
+
+## Compatibility
+
+Router authentication remains off by default for existing installations. Configure the provider to send the matching header before enabling required authentication. Optional mode accepts an absent header and is not equivalent to required mode. Never place secrets in webhook URLs. Keep the router private when authentication is off or optional.
+
+Discord command permission overrides cannot bypass the application's declared runtime permission requirements. Public Watch Party actions remain public.
+
+## Release gate
+
+Before merging or publishing, review all CI results for the final commit, dependency and image audits, and the PR diff. Verify intended Watch Party notifications, public and restricted commands, provider requests, and router authentication on a non-production deployment. Preserve existing data and configuration. No release or deployment is implied by this document.
+
+Automated tests and scanners reduce risk but do not establish the absence of all vulnerabilities or regressions. Injection checks in this repository do not certify upstream provider databases.
