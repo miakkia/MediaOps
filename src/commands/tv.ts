@@ -203,9 +203,7 @@ export async function execute(
     });
   } catch (error) {
     console.error(
-      'Emby TV series search failed:',
-      error,
-    );
+      'Emby TV series search failed:');
 
     await interaction.editReply(
       t(

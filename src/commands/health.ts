@@ -43,7 +43,7 @@ async function checkRequestProvider(): Promise<{ provider: string; online: boole
       detail: 'health check passed',
     };
   } catch (error) {
-    console.error(`${requestProvider.name} health check failed:`, error);
+    console.error('[omitted] health check failed:');
     return {
       provider: requestProvider.name,
       online: false,
@@ -79,7 +79,7 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
     serverName = info.serverName ?? serverName;
     mediaVersion = info.version ?? mediaVersion;
   } catch (error) {
-    console.error(`${mediaProvider.name} health check failed:`, error);
+    console.error('[omitted] health check failed:');
   }
 
   const botAvatar = interaction.client.user?.displayAvatarURL({ size: 256 });

@@ -22,7 +22,9 @@ VALID_AUTH_MODES = {"off", "optional", "required"}
 
 def _auth_mode(provider):
     value = os.environ.get(f"{provider.upper()}_WEBHOOK_AUTH", "off").strip().lower()
-    return value if value in VALID_AUTH_MODES else "off"
+    if value not in VALID_AUTH_MODES:
+        raise RuntimeError(f"Invalid {provider.upper()}_WEBHOOK_AUTH mode")
+    return value
 
 
 def _auth_token(provider):
@@ -37,10 +39,18 @@ def _authorized(provider):
     supplied = request.headers.get(AUTH_HEADER, "").strip()
     if not expected:
         # A required policy without a configured secret must fail closed.
-        return mode != "required"
+        return False
     if not supplied:
         return mode == "optional"
-    return hmac.compare_digest(supplied, expected)
+    return hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8"))
+
+
+for provider in ("ombi", "seerr"):
+    mode = _auth_mode(provider)
+    if mode != "off" and not _auth_token(provider):
+        raise RuntimeError(f"Missing {provider.upper()}_WEBHOOK_TOKEN")
+    if mode != "required":
+        print(f"ROUTER SECURITY: provider={provider} authentication-not-required", flush=True)
 
 
 @app.before_request
@@ -115,11 +125,7 @@ def normalize_seerr_payload(payload):
 
 
 def _log_seerr_result(data, result):
-    notification = _text(data.get("notification_type") or data.get("notificationType"))[:64] or "<empty>"
-    status = _text(result.get("status"))[:64] or "unknown"
-    reason = _text(result.get("reason"))[:64]
-    suffix = f" reason={reason}" if reason else ""
-    print(f"ROUTER EVENT: provider=Seerr notificationType={notification} result={status}{suffix}", flush=True)
+    print("ROUTER EVENT: provider=Seerr notification processed", flush=True)
 
 
 @app.post("/seerr")
@@ -148,8 +154,8 @@ def seerr_webhook():
         result = process_media_notification(normalized)
         _log_seerr_result(data, result)
         return jsonify(result), 200
-    except Exception as error:  # route boundary intentionally sanitizes response
-        print(f"ROUTER ERROR: {type(error).__name__}: {error}", flush=True)
+    except Exception:  # route boundary intentionally sanitizes response
+        print("ROUTER ERROR: provider=Seerr delivery-failed", flush=True)
         return jsonify({"status": "error", "error": "Unable to deliver provider notification"}), 502
 
 

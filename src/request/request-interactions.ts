@@ -7,7 +7,6 @@ import {
 } from 'discord.js';
 
 import type {
-  RequestMediaType,
   RequestSearchResult,
 } from '../providers/request-provider.js';
 import { requestProvider } from '../providers/request-provider-instance.js';
@@ -17,30 +16,11 @@ import {
   getRequestSelection,
 } from './request-selection-store.js';
 
-const SELECT_PREFIX = 'request-select:';
-const CONFIRM_PREFIX = 'request-confirm:';
-const CANCEL_PREFIX = 'request-cancel:';
+const LEGACY_REQUEST_PREFIXES = ['request-select:', 'request-confirm:', 'request-cancel:'];
 
 const SELECT_TOKEN_PREFIX = 'request-select-token:';
 const CONFIRM_TOKEN_PREFIX = 'request-confirm-token:';
 const CANCEL_TOKEN_PREFIX = 'request-cancel-token:';
-
-export function parseRequestCustomId(
-  customId: string,
-  prefix: string,
-): { mediaType: RequestMediaType; providerId: string } | undefined {
-  if (!customId.startsWith(prefix)) return undefined;
-
-  const [mediaType, providerId] = customId.slice(prefix.length).split(':');
-  if (
-    (mediaType !== 'movie' && mediaType !== 'series') ||
-    !providerId
-  ) {
-    return undefined;
-  }
-
-  return { mediaType, providerId };
-}
 
 function parseTokenCustomId(
   customId: string,
@@ -49,24 +29,6 @@ function parseTokenCustomId(
   if (!customId.startsWith(prefix)) return undefined;
   const token = customId.slice(prefix.length).trim();
   return token || undefined;
-}
-
-function createMinimalItem(
-  mediaType: RequestMediaType,
-  providerId: string,
-): RequestSearchResult {
-  return {
-    providerId,
-    mediaType,
-    title: 'Selected media',
-    originalTitle: undefined,
-    year: undefined,
-    overview: undefined,
-    posterUrl: undefined,
-    status: 'unavailable',
-    requested: false,
-    available: false,
-  };
 }
 
 function formatMediaTitle(item: RequestSearchResult): string {
@@ -130,7 +92,7 @@ async function submitRequest(
 
     if (!result.success) {
       await interaction.editReply({
-        content: `❌ ${result.message ?? `Unable to submit the request to ${provider.name}.`}`,
+        content: `❌ Unable to submit the request to ${provider.name}.`,
         components: [],
       });
       return true;
@@ -155,7 +117,7 @@ async function submitRequest(
     const statusLabel = formatSubmissionStatus(
       provider.name,
       result.status,
-      result.message,
+      undefined,
     );
 
     const requestId = result.providerRequestId
@@ -167,7 +129,7 @@ async function submitRequest(
       components: [],
     });
   } catch (error) {
-    console.error(`${provider.name} request submission failed:`, error);
+    console.error('[omitted] request submission failed:');
     await interaction.editReply({
       content: `❌ Unable to submit the request to ${provider.name} right now.`,
       components: [],
@@ -211,7 +173,13 @@ export async function handleRequestButton(
 
   const cancelledToken = parseTokenCustomId(interaction.customId, CANCEL_TOKEN_PREFIX);
   if (cancelledToken) {
-    consumeRequestSelection(cancelledToken, interaction.user.id);
+    if (!consumeRequestSelection(cancelledToken, interaction.user.id)) {
+      await interaction.reply({
+        content: '⌛ This request selection expired. Run `/request` again.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return true;
+    }
     await interaction.update({ content: '❎ Request cancelled.', components: [] });
     return true;
   }
@@ -221,9 +189,9 @@ export async function handleRequestButton(
     const item = consumeRequestSelection(confirmedToken, interaction.user.id);
 
     if (!item) {
-      await interaction.update({
+      await interaction.reply({
         content: '⌛ This request selection expired. Run `/request` again.',
-        components: [],
+        flags: MessageFlags.Ephemeral,
       });
       return true;
     }
@@ -231,46 +199,15 @@ export async function handleRequestButton(
     return submitRequest(interaction, item);
   }
 
-  // Legacy custom IDs are still accepted so buttons created by an older
-  // MediaOps build continue working during rolling updates.
-  const selected = parseRequestCustomId(interaction.customId, SELECT_PREFIX);
-
-  if (selected) {
-    if (!requestProvider) {
-      await interaction.reply({
-        content: '❌ No request provider is configured.',
-        flags: MessageFlags.Ephemeral,
-      });
-      return true;
-    }
-
+  // Pre-token buttons cannot prove requester ownership or single-use
+  // confirmation. Expire them rather than submitting an unbound ID.
+  if (LEGACY_REQUEST_PREFIXES.some(prefix => interaction.customId.startsWith(prefix))) {
     await interaction.reply({
-      content:
-        selected.mediaType === 'movie'
-          ? `⚠️ Confirm that you want to submit this movie request to ${requestProvider.name}.`
-          : `⚠️ Confirm that you want to request all available seasons of this TV series from ${requestProvider.name}.`,
-      components: [
-        buildConfirmRow(
-          `${CONFIRM_PREFIX}${selected.mediaType}:${selected.providerId}`,
-          `${CANCEL_PREFIX}${selected.mediaType}:${selected.providerId}`,
-        ),
-      ],
+      content: '⌛ This request selection expired. Run `/request` again.',
       flags: MessageFlags.Ephemeral,
     });
     return true;
   }
 
-  const cancelled = parseRequestCustomId(interaction.customId, CANCEL_PREFIX);
-  if (cancelled) {
-    await interaction.update({ content: '❎ Request cancelled.', components: [] });
-    return true;
-  }
-
-  const confirmed = parseRequestCustomId(interaction.customId, CONFIRM_PREFIX);
-  if (!confirmed) return false;
-
-  return submitRequest(
-    interaction,
-    createMinimalItem(confirmed.mediaType, confirmed.providerId),
-  );
+  return false;
 }

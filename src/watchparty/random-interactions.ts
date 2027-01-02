@@ -269,9 +269,7 @@ export async function handleWatchPartyRandomButton(
       return true;
     } catch (error) {
       console.error(
-        'Random Watch Party reroll failed:',
-        error,
-      );
+        'Random Watch Party reroll failed:');
 
       await interaction.editReply({
         content:
@@ -307,9 +305,7 @@ export async function handleWatchPartyRandomButton(
       return true;
     } catch (error) {
       console.error(
-        'Unable to open random Watch Party scheduling modal:',
-        error,
-      );
+        'Unable to open random Watch Party scheduling modal:');
 
       return true;
     }

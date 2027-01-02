@@ -70,16 +70,12 @@ export async function createDiscordScheduledEventForParty(
 
     await setWatchPartyScheduledEventId(party.id, event.id);
 
-    console.log(
-      `Discord Scheduled Event ${event.id} created for Watch Party ${party.id}.`,
+    console.log('Discord Scheduled Event [omitted] created for Watch Party [omitted].',
     );
 
     return event.id;
   } catch (error) {
-    console.error(
-      `Discord Scheduled Event creation failed for Watch Party ${party.id}:`,
-      error,
-    );
+    console.error('Discord Scheduled Event creation failed for Watch Party [omitted]:');
 
     return undefined;
   }
@@ -100,10 +96,7 @@ async function fetchLinkedEvent(
     }
     return event;
   } catch (error) {
-    console.warn(
-      `Unable to fetch Discord Scheduled Event ${eventId} for Watch Party ${partyId}:`,
-      error,
-    );
+    console.warn('Unable to fetch Discord Scheduled Event [omitted] for Watch Party [omitted]:');
     return undefined;
   }
 }
@@ -131,10 +124,7 @@ export async function cancelDiscordScheduledEventForParty(
       );
     }
   } catch (error) {
-    console.error(
-      `Unable to cancel or complete Discord Scheduled Event ${event.id}:`,
-      error,
-    );
+    console.error('Unable to cancel or complete Discord Scheduled Event [omitted]:');
   }
 }
 
@@ -149,10 +139,7 @@ export async function synchronizeDiscordScheduledEventForParty(
   try {
     guild = await client.guilds.fetch(party.guildId);
   } catch (error) {
-    console.warn(
-      `Unable to fetch guild ${party.guildId} for Watch Party Scheduled Event sync:`,
-      error,
-    );
+    console.warn('Unable to fetch guild [omitted] for Watch Party Scheduled Event sync:');
     return;
   }
 
@@ -199,9 +186,6 @@ export async function synchronizeDiscordScheduledEventForParty(
       );
     }
   } catch (error) {
-    console.error(
-      `Discord Scheduled Event sync failed for Watch Party ${party.id}:`,
-      error,
-    );
+    console.error('Discord Scheduled Event sync failed for Watch Party [omitted]:');
   }
 }

@@ -8,6 +8,14 @@ import type {
   OmbiSearchMovieResult, OmbiTvRequestPayload, OmbiTvSearchDetail, OmbiUser,
 } from './ombi-types.js';
 
+const MAX_SEARCH_LENGTH = 100;
+
+function parsePositiveId(value: string): number | undefined {
+  if (!/^\d+$/.test(value)) return undefined;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
+}
+
 function parseYear(value: string | number | null | undefined): number | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value === 'number') return Number.isInteger(value) && value > 0 ? value : undefined;
@@ -83,6 +91,9 @@ export class OmbiRequestProvider implements RequestProvider {
   async search(query: string, mediaType: RequestMediaType): Promise<RequestSearchResult[]> {
     const normalizedQuery = query.trim();
     if (!normalizedQuery) return [];
+    if (normalizedQuery.length > MAX_SEARCH_LENGTH || normalizedQuery === '.' || normalizedQuery === '..') {
+      throw new Error('Invalid Ombi search query.');
+    }
     if (mediaType === 'movie') {
       const results = await this.client.get<OmbiSearchMovieResult[]>(`/api/v1/Search/movie/${encodeURIComponent(normalizedQuery)}`);
       return results.map(mapMovie).filter((item): item is RequestSearchResult => item !== undefined);
@@ -93,13 +104,13 @@ export class OmbiRequestProvider implements RequestProvider {
     );
     const tvResults = results.filter(item => item.id && item.title && item.mediaType?.toLowerCase() === 'tv');
     const enriched = await Promise.all(tvResults.map(async item => {
-      const tvId = Number.parseInt(item.id, 10);
-      if (!Number.isInteger(tvId) || tvId <= 0) return mapSeries(item);
+      const tvId = parsePositiveId(item.id);
+      if (tvId === undefined) return mapSeries(item);
       try {
         const detail = await this.client.get<OmbiTvSearchDetail>(`/api/v2/Search/tv/moviedb/${tvId}`);
         return mapSeries(item, detail);
       } catch (error) {
-        console.warn(`Unable to enrich Ombi TV search result ${item.id}:`, error);
+        console.warn('Unable to enrich Ombi TV search result [omitted]:');
         return mapSeries(item);
       }
     }));
@@ -119,7 +130,7 @@ export class OmbiRequestProvider implements RequestProvider {
           '/api/v1/Identity/notificationpreferences/' + encodeURIComponent(user.id), { userName: user.userName },
         );
       } catch (error) {
-        console.warn(`Unable to inspect Ombi notification preferences for ${user.userName}:`, error);
+        console.warn('Unable to inspect Ombi notification preferences for [omitted]:');
         continue;
       }
       const discordPreference = preferences.find(preference =>
@@ -158,6 +169,11 @@ export class OmbiRequestProvider implements RequestProvider {
       };
     }
 
+    const mediaId = parsePositiveId(item.providerId);
+    if (mediaId === undefined) {
+      throw new Error('Invalid Ombi media identifier.');
+    }
+
     let ombiUserName: string | undefined;
     if (options?.requester?.source === 'discord') {
       ombiUserName = await this.resolveOmbiUserNameForDiscord(options.requester.id);
@@ -174,14 +190,9 @@ export class OmbiRequestProvider implements RequestProvider {
     const userOptions = ombiUserName ? { userName: ombiUserName } : undefined;
 
     if (item.mediaType === 'movie') {
-      const movieId = Number.parseInt(item.providerId, 10);
-      if (!Number.isInteger(movieId) || movieId <= 0) {
-        throw new Error('Invalid Ombi movie identifier.');
-      }
-
       const response = await this.client.post<OmbiRequestResponse>(
         '/api/v1/Request/movie',
-        { theMovieDbId: movieId },
+        { theMovieDbId: mediaId },
         userOptions,
       );
       const requestId = response.requestId;
@@ -203,13 +214,8 @@ export class OmbiRequestProvider implements RequestProvider {
       };
     }
 
-    const tvId = Number.parseInt(item.providerId, 10);
-    if (!Number.isInteger(tvId) || tvId <= 0) {
-      throw new Error('Invalid Ombi TV identifier.');
-    }
-
     const payload: OmbiTvRequestPayload = {
-      theMovieDbId: tvId,
+      theMovieDbId: mediaId,
       requestAll: true,
       firstSeason: false,
       latestSeason: false,

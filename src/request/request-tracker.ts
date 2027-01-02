@@ -85,9 +85,10 @@ async function checkTrackedRequests(client: Client): Promise<void> {
       try {
         const user = await client.users.fetch(request.discordUserId);
         const year = request.year !== undefined ? ` (${request.year})` : '';
-        await user.send(
-          `🎉 **${request.title}${year}** is now available on the media server.`,
-        );
+        await user.send({
+          content: `🎉 **${request.title}${year}** is now available on the media server.`,
+          allowedMentions: { parse: [] },
+        });
 
         const notifiedAt = new Date().toISOString();
         await updateTrackedRequest(request.providerRequestId, {
@@ -96,17 +97,11 @@ async function checkTrackedRequests(client: Client): Promise<void> {
           availableNotifiedAt: notifiedAt,
         });
       } catch (error) {
-        console.warn(
-          `Unable to notify Discord user ${request.discordUserId} that request ${request.providerRequestId} is available; notification will be retried:`,
-          error,
-        );
+        console.warn('Unable to notify Discord user [omitted] that request [omitted] is available; notification will be retried:');
       }
     } catch (error) {
       if (isServiceUnavailable(error)) throw error;
-      console.warn(
-        `Unable to refresh request ${request.providerRequestId}:`,
-        error,
-      );
+      console.warn('Unable to refresh request [omitted]:');
     }
   }
 }
@@ -128,7 +123,7 @@ export function startRequestTrackerLoop(
         delay = RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length - 1)] ?? 60000;
         failures = Math.min(failures + 1, RETRY_DELAYS_MS.length);
       } else {
-        console.warn('Unable to run media request tracking:', error);
+        console.warn('Unable to run media request tracking:');
       }
     } finally {
       schedule(() => void run(), delay);

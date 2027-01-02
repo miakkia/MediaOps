@@ -24,20 +24,21 @@ async function sendWatchPartyReminders(client: Client): Promise<void> {
     try {
       const channel = await client.channels.fetch(party.channelId);
       if (!channel || !channel.isSendable()) {
-        console.warn(`Watch Party reminder channel is unavailable: ${party.channelId}`);
+        console.warn('Watch Party reminder channel is unavailable: [omitted]');
         continue;
       }
       const reminderMessage = await channel.send({
         content: buildWatchPartyReminderContent(party, reminderLocale),
+        allowedMentions: { parse: [] },
       });
       // Store the message identity before marking the reminder complete. This
       // makes cancellation cleanup restart-safe while a failed send remains
       // eligible for a later retry.
       await setWatchPartyReminderMessageId(party.id, reminderMessage.id);
       await setWatchPartyReminderSentAt(party.id, new Date().toISOString());
-      console.log(`Watch Party reminder sent for ${party.id}`);
+      console.log('Watch Party reminder sent for [omitted]');
     } catch (error) {
-      console.error(`Watch Party reminder failed for ${party.id}:`, error);
+      console.error('Watch Party reminder failed for [omitted]:');
     }
   }
 }
@@ -75,9 +76,9 @@ async function openScheduledWatchParties(client: Client): Promise<void> {
         }
       }
 
-      console.log(`Scheduled Watch Party ${party.id} opened automatically as ${opened.partyCode}`);
+      console.log('Scheduled Watch Party opened automatically.');
     } catch (error) {
-      console.error(`Automatic Watch Party creation failed for ${party.id}:`, error);
+      console.error('Automatic Watch Party creation failed for [omitted]:');
     }
   }
 }
@@ -112,10 +113,10 @@ async function cleanupFinishedWatchPartyPosts(client: Client): Promise<void> {
         const message = await channel.messages.fetch(messageId).catch(() => null);
         if (!message) continue;
         await message.delete();
-        console.log(`Removed finished Watch Party post ${messageId} for ${party.id}.`);
+        console.log('Removed finished Watch Party post [omitted] for [omitted].');
       }
     } catch (error) {
-      console.warn(`Unable to remove finished Watch Party posts for ${party.id}:`, error);
+      console.warn('Unable to remove finished Watch Party posts for [omitted]:');
     }
   }
 }
@@ -129,9 +130,9 @@ async function runLifecycleRefresh(client: Client): Promise<void> {
     await synchronizeDiscordScheduledEvents(client);
     await cleanupFinishedWatchPartyPosts(client);
     const removed = await cleanupWatchPartyHistory();
-    if (removed > 0) console.log(`Watch Party cleanup removed ${removed} old record(s).`);
+    if (removed > 0) console.log('Watch Party cleanup removed [omitted] old record(s).');
   } catch (error) {
-    console.error('Watch Party lifecycle refresh failed:', error);
+    console.error('Watch Party lifecycle refresh failed:');
   }
 }
 

@@ -142,9 +142,7 @@ export async function execute(
     });
   } catch (error) {
     console.error(
-      'Watch Party status check failed:',
-      error,
-    );
+      'Watch Party status check failed:');
 
     await interaction.editReply(
       t(

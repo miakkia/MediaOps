@@ -1,3 +1,4 @@
+import { neutralizeMentions } from '../services/discord-mentions.js';
 import {
   ChatInputCommandInteraction,
   MessageFlags,
@@ -277,7 +278,7 @@ export async function execute(
             `${t(
               locale,
               'watchparty.scheduling.movie',
-            )}: **${movie.name}**${year}\n` +
+            )}: **${neutralizeMentions(movie.name)}**${year}\n` +
 
             `${t(
               locale,
@@ -294,6 +295,7 @@ export async function execute(
               'watchparty.scheduling.relativeTime',
             )}: <t:${timestamp}:R>`,
 
+          allowedMentions: { parse: [], users: [interaction.user.id] },
           components: [
             rsvpRow,
           ],
@@ -320,9 +322,7 @@ export async function execute(
     );
   } catch (error) {
     console.error(
-      'Watch Party scheduling failed:',
-      error,
-    );
+      'Watch Party scheduling failed:');
 
     const discordError =
       error as {

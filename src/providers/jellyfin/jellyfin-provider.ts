@@ -1,3 +1,5 @@
+import { readBoundedImage } from '../../services/bounded-image.js';
+
 import type {
   MediaItem,
   MediaMovie,
@@ -289,51 +291,7 @@ async function getJellyfinImage(
     return undefined;
   }
 
-  const contentType =
-    response.headers
-      .get('content-type')
-      ?.split(';', 1)[0]
-      ?.trim()
-      .toLowerCase();
-
-  if (
-    !contentType?.startsWith(
-      'image/',
-    )
-  ) {
-    return undefined;
-  }
-
-  const contentLength =
-    Number.parseInt(
-      response.headers.get('content-length') ?? '',
-      10,
-    );
-
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_IMAGE_BYTES
-  ) {
-    return undefined;
-  }
-
-  const buffer =
-    await response.arrayBuffer();
-
-  if (
-    buffer.byteLength === 0 ||
-    buffer.byteLength > MAX_IMAGE_BYTES
-  ) {
-    return undefined;
-  }
-
-  return {
-    data:
-      new Uint8Array(
-        buffer,
-      ),
-    contentType,
-  };
+  return readBoundedImage(response, MAX_IMAGE_BYTES);
 }
 
 export class JellyfinMediaProvider

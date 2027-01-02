@@ -35,13 +35,13 @@
   },
   "homepage": "https://github.com/miakkia/MediaOps#readme",
   "dependencies": {
-    "discord.js": "^14.28.1",
+    "discord.js": "^14.29.0",
     "dotenv": "^17.4.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

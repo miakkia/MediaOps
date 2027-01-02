@@ -211,9 +211,7 @@ export async function handleWatchPartySetupButton(
       return true;
     } catch (error) {
       console.error(
-        'Watch Party setup random action failed:',
-        error,
-      );
+        'Watch Party setup random action failed:');
 
       await interaction.editReply(
         t(

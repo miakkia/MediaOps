@@ -96,6 +96,7 @@ export async function openScheduledWatchParty(
 
     const launchMessage =
       await channel.send({
+        allowedMentions: { parse: [] },
         content:
           '🎬 **Watch Party ouverte / Watch Party is open!**\n\n' +
           `**${party.mediaTitle}**${year}\n` +
@@ -109,8 +110,7 @@ export async function openScheduledWatchParty(
         launchMessage.id,
       );
   } else {
-    console.warn(
-      `Watch Party launch channel is unavailable: ${party.channelId}`,
+    console.warn('Watch Party launch channel is unavailable: [omitted]',
     );
   }
 

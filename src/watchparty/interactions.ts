@@ -176,10 +176,7 @@ export async function handleWatchPartyButton(
             await reminderMessage.delete();
           }
         } catch (error) {
-          console.warn(
-            `Unable to remove early-start reminder for Watch Party ${party.id}:`,
-            error,
-          );
+          console.warn('Unable to remove early-start reminder for Watch Party [omitted]:');
         }
 
         await setWatchPartyReminderMessageId(
@@ -195,6 +192,7 @@ export async function handleWatchPartyButton(
         );
 
       await interaction.message.edit({
+        allowedMentions: { parse: [] },
         content:
           renderedMessage.content,
 
@@ -276,7 +274,7 @@ export async function handleWatchPartyButton(
             party.id,
           );
         } catch (error) {
-          console.warn('Unable to update Watch Party scheduled event:', error);
+          console.warn('Unable to update Watch Party scheduled event:');
         }
       }
 
@@ -305,10 +303,7 @@ export async function handleWatchPartyButton(
             await message.delete();
           }
         } catch (error) {
-          console.warn(
-            `Unable to remove ${trackedMessage.kind} message for Watch Party ${party.id}:`,
-            error,
-          );
+          console.warn('Unable to remove [omitted] message for Watch Party [omitted]:');
         }
       }
 
@@ -333,9 +328,7 @@ export async function handleWatchPartyButton(
         await interaction.message.delete();
       } catch (error) {
         console.error(
-          'Failed to delete cancelled Watch Party message:',
-          error,
-        );
+          'Failed to delete cancelled Watch Party message:');
 
         const renderedMessage =
           buildScheduledWatchPartyMessage(
@@ -344,6 +337,7 @@ export async function handleWatchPartyButton(
           );
 
         await interaction.message.edit({
+          allowedMentions: { parse: [] },
           content:
             renderedMessage.content,
 
@@ -423,6 +417,7 @@ export async function handleWatchPartyButton(
       );
 
     await interaction.message.edit({
+      allowedMentions: { parse: [] },
       content:
         renderedMessage.content,
 
@@ -461,9 +456,7 @@ export async function handleWatchPartyButton(
     return true;
   } catch (error) {
     console.error(
-      'Watch Party interaction failed:',
-      error,
-    );
+      'Watch Party interaction failed:');
 
     await interaction.editReply(
       cancelInteraction

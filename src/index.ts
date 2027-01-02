@@ -13,7 +13,7 @@ import {
   SlashCommandBuilder,
 } from 'discord.js';
 
-import { getMediaOpsBranding } from './config/branding.js';
+import { canExecuteCommand } from './services/command-permissions.js';
 import { getInteractionLocale } from './i18n/discord-locale.js';
 import { t } from './i18n/index.js';
 import { handleRequestButton } from './request/request-interactions.js';
@@ -28,7 +28,6 @@ import { handleWatchPartySetupButton } from './watchparty/setup-interactions.js'
 import { handleWatchPartySetupModal } from './watchparty/setup-modal-interactions.js';
 
 const token = process.env.DISCORD_TOKEN?.trim();
-const { botName: configuredBotName } = getMediaOpsBranding();
 
 if (!token) {
   throw new Error('DISCORD_TOKEN is missing from environment variables.');
@@ -79,6 +78,7 @@ if (commands.size === 0) {
 }
 
 const client = new Client({
+  allowedMentions: { parse: [], repliedUser: false },
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
@@ -88,8 +88,8 @@ const client = new Client({
 });
 
 client.once(Events.ClientReady, readyClient => {
-  console.log(`${configuredBotName} connected as ${readyClient.user.tag}`);
-  console.log(`Loaded ${commands.size} Discord commands: ${[...commands.keys()].join(', ')}`);
+  console.log('MediaOps connected to Discord.');
+  console.log('Loaded Discord commands:', commands.size);
   startWatchPartyLifecycle(readyClient);
   startRuntimeAwareWatchPartyExpiry();
   startRequestTracker(readyClient);
@@ -99,10 +99,10 @@ client.on(Events.MessageCreate, async message => {
   try {
     const synchronized = await handleRequestForumMessage(message);
     if (synchronized) {
-      console.log(`Synchronized media request Forum thread ${message.channelId}.`);
+      console.log('Synchronized media request Forum thread [omitted].');
     }
   } catch (error) {
-    console.error('Request Forum synchronization failed:', error);
+    console.error('Request Forum synchronization failed:');
   }
 });
 
@@ -115,10 +115,10 @@ client.on(Events.InteractionCreate, async interaction => {
 
       const watchPartyHandled = await handleWatchPartyButton(interaction);
       if (!watchPartyHandled) {
-        console.warn(`Unhandled Discord button interaction: ${interaction.customId}`);
+        console.warn('Unhandled Discord button interaction: [omitted]');
       }
     } catch (error) {
-      console.error('Discord button interaction failed:', error);
+      console.error('Discord button interaction failed:');
     }
     return;
   }
@@ -128,10 +128,10 @@ client.on(Events.InteractionCreate, async interaction => {
       if (await handleWatchPartySetupModal(interaction)) return;
       const randomHandled = await handleWatchPartyRandomModal(interaction);
       if (!randomHandled) {
-        console.warn(`Unhandled Discord modal interaction: ${interaction.customId}`);
+        console.warn('Unhandled Discord modal interaction: [omitted]');
       }
     } catch (error) {
-      console.error('Discord modal interaction failed:', error);
+      console.error('Discord modal interaction failed:');
     }
     return;
   }
@@ -140,14 +140,22 @@ client.on(Events.InteractionCreate, async interaction => {
 
   const command = commands.get(interaction.commandName);
   if (!command) {
-    console.warn(`Unknown Discord command received: ${interaction.commandName}`);
+    console.warn('Unknown Discord command received: [omitted]');
     return;
   }
 
   try {
+    const requiredPermissions = command.data.toJSON().default_member_permissions;
+    if (!canExecuteCommand(requiredPermissions, interaction.inGuild(), interaction.memberPermissions)) {
+      await interaction.reply({
+        content: '⛔ Permission denied / Permission refusée.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
     await command.execute(interaction);
   } catch (error) {
-    console.error(`Discord command failed: ${interaction.commandName}`, error);
+    console.error('Discord command failed: [omitted]');
     const locale = getInteractionLocale(interaction);
     const safeMessage = t(locale, 'common.unexpectedError');
 
@@ -158,9 +166,13 @@ client.on(Events.InteractionCreate, async interaction => {
         await interaction.reply({ content: safeMessage, flags: MessageFlags.Ephemeral });
       }
     } catch (replyError) {
-      console.error(`Unable to send command error response for ${interaction.commandName}`, replyError);
+      console.error('Unable to send command error response for [omitted]');
     }
   }
 });
 
-await client.login(token);
+client.on(Events.Error, () => console.error('Discord client error.'));
+await client.login(token).catch(() => {
+  console.error('Discord login failed.');
+  process.exitCode = 1;
+});

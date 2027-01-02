@@ -133,9 +133,7 @@ export async function execute(
     );
   } catch (error) {
     console.error(
-      'Watch Party upcoming request failed:',
-      error,
-    );
+      'Watch Party upcoming request failed:');
 
     await interaction.editReply(
       t(

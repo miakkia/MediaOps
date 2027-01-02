@@ -30,17 +30,13 @@ export async function runRuntimeAwareWatchPartyExpiry(
 
       if (expireAt !== undefined && now >= expireAt) {
         await setWatchPartyStatus(party.id, 'expired');
-        console.log(
-          `Watch Party ${party.id} expired from Emby runtime (${runtimeMinutes?.toFixed(1) ?? 'fallback'} min).`,
+        console.log('Watch Party [omitted] expired from Emby runtime ([omitted] min).',
         );
       }
     } catch (error) {
       // The shared 4.5-hour lifecycle remains the safety fallback if Emby
       // runtime cannot be read for any reason.
-      console.warn(
-        `Unable to evaluate runtime-aware expiry for Watch Party ${party.id}:`,
-        error,
-      );
+      console.warn('Unable to evaluate runtime-aware expiry for Watch Party [omitted]:');
     }
   }
 }

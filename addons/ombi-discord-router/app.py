@@ -207,17 +207,29 @@ def webhook_url(**params):
 
 
 def discord_post(url, payload):
-    response = requests.post(url, json=payload, timeout=15)
-    if response.ok:
+    payload = {**payload, "allowed_mentions": {"parse": []}}
+    response = requests.post(url, json=payload, timeout=15, allow_redirects=False)
+    if 200 <= response.status_code < 300:
         return response
-    body = response.text.strip().replace("\n", " ")[:300]
-    suffix = f": {body}" if body else ""
-    raise RuntimeError(f"Discord webhook returned HTTP {response.status_code}{suffix}")
+    raise DiscordResponseError("webhook", response)
+
+
+class DiscordResponseError(RuntimeError):
+    def __init__(self, operation, response):
+        self.status = response.status_code
+        self.unknown_channel = False
+        if self.status == 400:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = None
+            if isinstance(payload, dict):
+                self.unknown_channel = payload.get("code") == 10003 or payload.get("message") == "Unknown Channel"
+        super().__init__(f"Discord {operation} returned HTTP {self.status}")
 
 
 def is_unknown_channel_error(error):
-    message = str(error)
-    return "HTTP 400" in message and ("Unknown Channel" in message or '"code": 10003' in message)
+    return isinstance(error, DiscordResponseError) and error.unknown_channel
 
 
 def discord_thread_exists(thread_id):
@@ -312,13 +324,13 @@ def refresh_forum_starter_message(thread_id, message_id, data, status):
     try:
         response = requests.patch(
             url,
-            json={"embeds": [build_embed(data, status)]},
+            json={"embeds": [build_embed(data, status)], "allowed_mentions": {"parse": []}},
             timeout=15,
             allow_redirects=False,
         )
     except requests.RequestException:
         return False
-    return response.ok
+    return 200 <= response.status_code < 300
 
 
 def update_thread_tags(thread_id, media_type, status_tag):
@@ -332,12 +344,11 @@ def update_thread_tags(thread_id, media_type, status_tag):
         json=payload,
         timeout=15,
         headers={"Authorization": f"Bot {token}"},
+        allow_redirects=False,
     )
-    if response.ok:
+    if 200 <= response.status_code < 300:
         return
-    body = response.text.strip().replace("\n", " ")[:300]
-    suffix = f": {body}" if body else ""
-    raise RuntimeError(f"Discord tag update returned HTTP {response.status_code}{suffix}")
+    raise DiscordResponseError("tag update", response)
 
 
 def _same_value(left, right):
@@ -643,7 +654,7 @@ def _ombi_api_get(path):
         timeout=15,
         allow_redirects=False,
     )
-    if not response.ok:
+    if not 200 <= response.status_code < 300:
         raise RuntimeError(f"Ombi reconciliation returned HTTP {response.status_code}")
     try:
         payload = response.json()
@@ -670,7 +681,7 @@ def _ombi_api_get_object(path):
         )
     except requests.RequestException:
         return None
-    if not response.ok:
+    if not 200 <= response.status_code < 300:
         return None
     try:
         payload = response.json()
@@ -768,9 +779,9 @@ def ombi_reconcile_loop():
     while True:
         try:
             reconcile_ombi_requests()
-        except Exception as error:
+        except Exception:
             # Never log URLs, API keys, response bodies, or request payloads.
-            print(f"ROUTER RECONCILE ERROR: provider=Ombi type={type(error).__name__} message={error}", flush=True)
+            print("ROUTER RECONCILE ERROR: provider=Ombi reconciliation-failed", flush=True)
         time.sleep(OMBI_RECONCILE_INTERVAL_SECONDS)
 
 
@@ -782,11 +793,7 @@ def start_ombi_reconciler():
 
 
 def log_notification_result(data, result):
-    notification = str(data.get("notificationType") or "").strip()[:64] or "<empty>"
-    status = str(result.get("status") or "").strip()[:64] or "unknown"
-    reason = str(result.get("reason") or "").strip()[:64]
-    suffix = f" reason={reason}" if reason else ""
-    print(f"ROUTER EVENT: provider={source_provider(data)} notificationType={notification} result={status}{suffix}", flush=True)
+    print("ROUTER EVENT: provider=Ombi notification processed", flush=True)
 
 
 @app.post("/ombi")
@@ -811,6 +818,6 @@ def ombi_webhook():
         result = process_media_notification(data)
         log_notification_result(data, result)
         return jsonify(result), 200
-    except Exception as error:
-        print(f"ROUTER ERROR: {type(error).__name__}: {error}", flush=True)
+    except Exception:
+        print("ROUTER ERROR: provider=Ombi delivery-failed", flush=True)
         return jsonify({"status": "error", "error": "Unable to deliver provider notification"}), 502

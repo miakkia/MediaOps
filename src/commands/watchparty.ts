@@ -47,7 +47,7 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
       components: [row],
     });
   } catch (error) {
-    console.error('Watch Party creation failed:', error);
+    console.error('Watch Party creation failed:');
     await interaction.editReply(t(locale, 'watchparty.validationError'));
   }
 }

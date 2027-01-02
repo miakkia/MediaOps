@@ -15,8 +15,7 @@ export function getMediaOpsTimezone(): string {
 
     return configured;
   } catch {
-    console.warn(
-      `Invalid MEDIAOPS_TIMEZONE "${configured}". Falling back to ${DEFAULT_TIMEZONE}.`,
+    console.warn('Invalid MEDIAOPS_TIMEZONE "[omitted]". Falling back to [omitted].',
     );
 
     return DEFAULT_TIMEZONE;

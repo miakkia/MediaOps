@@ -170,9 +170,7 @@ export async function execute(
     });
   } catch (error) {
     console.error(
-      'Emby movie search failed:',
-      error,
-    );
+      'Emby movie search failed:');
 
     await interaction.editReply(
       t(
