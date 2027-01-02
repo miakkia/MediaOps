@@ -13,6 +13,7 @@ import {
   SlashCommandBuilder,
 } from 'discord.js';
 
+import { canExecuteCommand } from './services/command-permissions.js';
 import { getInteractionLocale } from './i18n/discord-locale.js';
 import { t } from './i18n/index.js';
 import { handleRequestButton } from './request/request-interactions.js';
@@ -145,7 +146,7 @@ client.on(Events.InteractionCreate, async interaction => {
 
   try {
     const requiredPermissions = command.data.toJSON().default_member_permissions;
-    if (requiredPermissions != null && (!interaction.inGuild() || !interaction.memberPermissions?.has(BigInt(requiredPermissions)))) {
+    if (!canExecuteCommand(requiredPermissions, interaction.inGuild(), interaction.memberPermissions)) {
       await interaction.reply({
         content: '⛔ Permission denied / Permission refusée.',
         flags: MessageFlags.Ephemeral,
