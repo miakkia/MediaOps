@@ -277,7 +277,7 @@ export async function execute(
             `${t(
               locale,
               'watchparty.scheduling.movie',
-            )}: **${movie.name}**${year}\n` +
+            )}: **${movie.name.replace(/@/g, '@\u200b')}**${year}\n` +
 
             `${t(
               locale,
@@ -294,6 +294,7 @@ export async function execute(
               'watchparty.scheduling.relativeTime',
             )}: <t:${timestamp}:R>`,
 
+          allowedMentions: { parse: [], users: [interaction.user.id] },
           components: [
             rsvpRow,
           ],
