@@ -150,9 +150,7 @@ export async function handleWatchPartySetupModal(
     return true;
   } catch (error) {
     console.error(
-      'Watch Party setup scheduling modal failed:',
-      error,
-    );
+      'Watch Party setup scheduling modal failed:');
 
     await interaction.editReply(
       t(locale, 'watchparty.scheduling.scheduleError'),

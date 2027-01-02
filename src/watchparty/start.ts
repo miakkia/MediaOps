@@ -109,8 +109,7 @@ export async function openScheduledWatchParty(
         launchMessage.id,
       );
   } else {
-    console.warn(
-      `Watch Party launch channel is unavailable: ${party.channelId}`,
+    console.warn('Watch Party launch channel is unavailable: [omitted]',
     );
   }
 

@@ -320,9 +320,7 @@ export async function execute(
     );
   } catch (error) {
     console.error(
-      'Watch Party scheduling failed:',
-      error,
-    );
+      'Watch Party scheduling failed:');
 
     const discordError =
       error as {

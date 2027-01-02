@@ -768,9 +768,9 @@ def ombi_reconcile_loop():
     while True:
         try:
             reconcile_ombi_requests()
-        except Exception as error:
+        except Exception:
             # Never log URLs, API keys, response bodies, or request payloads.
-            print(f"ROUTER RECONCILE ERROR: provider=Ombi type={type(error).__name__} message={error}", flush=True)
+            print("ROUTER RECONCILE ERROR: provider=Ombi reconciliation-failed", flush=True)
         time.sleep(OMBI_RECONCILE_INTERVAL_SECONDS)
 
 
@@ -782,11 +782,7 @@ def start_ombi_reconciler():
 
 
 def log_notification_result(data, result):
-    notification = str(data.get("notificationType") or "").strip()[:64] or "<empty>"
-    status = str(result.get("status") or "").strip()[:64] or "unknown"
-    reason = str(result.get("reason") or "").strip()[:64]
-    suffix = f" reason={reason}" if reason else ""
-    print(f"ROUTER EVENT: provider={source_provider(data)} notificationType={notification} result={status}{suffix}", flush=True)
+    print("ROUTER EVENT: provider=Ombi notification processed", flush=True)
 
 
 @app.post("/ombi")
@@ -811,6 +807,6 @@ def ombi_webhook():
         result = process_media_notification(data)
         log_notification_result(data, result)
         return jsonify(result), 200
-    except Exception as error:
-        print(f"ROUTER ERROR: {type(error).__name__}: {error}", flush=True)
+    except Exception:
+        print("ROUTER ERROR: provider=Ombi delivery-failed", flush=True)
         return jsonify({"status": "error", "error": "Unable to deliver provider notification"}), 502

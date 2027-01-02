@@ -149,9 +149,7 @@ export async function execute(
     });
   } catch (error) {
     console.error(
-      'Watch Party validation failed:',
-      error,
-    );
+      'Watch Party validation failed:');
 
     await interaction.editReply(
       t(

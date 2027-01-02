@@ -203,9 +203,7 @@ export async function execute(
     });
   } catch (error) {
     console.error(
-      'Random Watch Party movie selection failed:',
-      error,
-    );
+      'Random Watch Party movie selection failed:');
 
     await interaction.editReply(
       t(

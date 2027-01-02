@@ -91,9 +91,7 @@ export async function handleWatchPartyRandomModal(
     return true;
   } catch (error) {
     console.error(
-      'Random Watch Party scheduling modal failed:',
-      error,
-    );
+      'Random Watch Party scheduling modal failed:');
 
     await interaction.editReply(
       t(locale, 'watchparty.scheduling.scheduleError'),

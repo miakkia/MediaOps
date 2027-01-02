@@ -170,9 +170,7 @@ export async function execute(
     });
   } catch (error) {
     console.error(
-      'Emby latest-items request failed:',
-      error,
-    );
+      'Emby latest-items request failed:');
 
     await interaction.editReply(
       t(

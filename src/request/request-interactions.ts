@@ -130,7 +130,7 @@ async function submitRequest(
 
     if (!result.success) {
       await interaction.editReply({
-        content: `❌ ${result.message ?? `Unable to submit the request to ${provider.name}.`}`,
+        content: `❌ Unable to submit the request to ${provider.name}.`,
         components: [],
       });
       return true;
@@ -155,7 +155,7 @@ async function submitRequest(
     const statusLabel = formatSubmissionStatus(
       provider.name,
       result.status,
-      result.message,
+      undefined,
     );
 
     const requestId = result.providerRequestId
@@ -167,7 +167,7 @@ async function submitRequest(
       components: [],
     });
   } catch (error) {
-    console.error(`${provider.name} request submission failed:`, error);
+    console.error('[omitted] request submission failed:');
     await interaction.editReply({
       content: `❌ Unable to submit the request to ${provider.name} right now.`,
       components: [],

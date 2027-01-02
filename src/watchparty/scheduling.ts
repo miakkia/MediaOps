@@ -46,10 +46,7 @@ async function getScheduledEventArtwork(movieId: string): Promise<Buffer | undef
     const artwork = await mediaProvider.getEventArtwork(movieId);
     return artwork ? Buffer.from(artwork.data) : undefined;
   } catch (error) {
-    console.warn(
-      `Unable to load artwork for Discord Scheduled Event movie ${movieId}:`,
-      error,
-    );
+    console.warn('Unable to load artwork for Discord Scheduled Event movie [omitted]:');
     return undefined;
   }
 }

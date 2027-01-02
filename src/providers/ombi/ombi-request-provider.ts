@@ -99,7 +99,7 @@ export class OmbiRequestProvider implements RequestProvider {
         const detail = await this.client.get<OmbiTvSearchDetail>(`/api/v2/Search/tv/moviedb/${tvId}`);
         return mapSeries(item, detail);
       } catch (error) {
-        console.warn(`Unable to enrich Ombi TV search result ${item.id}:`, error);
+        console.warn('Unable to enrich Ombi TV search result [omitted]:');
         return mapSeries(item);
       }
     }));
@@ -119,7 +119,7 @@ export class OmbiRequestProvider implements RequestProvider {
           '/api/v1/Identity/notificationpreferences/' + encodeURIComponent(user.id), { userName: user.userName },
         );
       } catch (error) {
-        console.warn(`Unable to inspect Ombi notification preferences for ${user.userName}:`, error);
+        console.warn('Unable to inspect Ombi notification preferences for [omitted]:');
         continue;
       }
       const discordPreference = preferences.find(preference =>

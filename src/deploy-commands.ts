@@ -101,9 +101,11 @@ await rest.put(
   {
     body: commands,
   },
-);
+).catch(() => {
+  console.error('Discord command registration failed.');
+  process.exit(1);
+});
 
-console.log(
-  `Successfully registered ${commands.length} Discord commands: ` +
+console.log('Successfully registered [omitted] Discord commands: ' +
     [...commandNames].join(', '),
 );

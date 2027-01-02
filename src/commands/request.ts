@@ -169,7 +169,7 @@ export async function execute(
       components: [row],
     });
   } catch (error) {
-    console.error('Request provider search failed:', error);
+    console.error('Request provider search failed:');
     await interaction.editReply('❌ Unable to search the request provider right now.');
   }
 }
