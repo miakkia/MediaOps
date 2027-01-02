@@ -96,6 +96,7 @@ export async function openScheduledWatchParty(
 
     const launchMessage =
       await channel.send({
+        allowedMentions: { parse: [] },
         content:
           '🎬 **Watch Party ouverte / Watch Party is open!**\n\n' +
           `**${party.mediaTitle}**${year}\n` +
