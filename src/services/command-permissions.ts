@@ -1,4 +1,4 @@
-import type { PermissionsBitField } from 'discord.js';
+import { PermissionFlagsBits, type PermissionsBitField } from 'discord.js';
 
 export function canExecuteCommand(
   required: string | null | undefined,
@@ -7,5 +7,6 @@ export function canExecuteCommand(
 ): boolean {
   if (required == null) return true;
   if (!inGuild || !permissions) return false;
-  return permissions.has(BigInt(required));
+  const bits = BigInt(required);
+  return permissions.has(bits === 0n ? PermissionFlagsBits.Administrator : bits);
 }
