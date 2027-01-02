@@ -85,9 +85,10 @@ async function checkTrackedRequests(client: Client): Promise<void> {
       try {
         const user = await client.users.fetch(request.discordUserId);
         const year = request.year !== undefined ? ` (${request.year})` : '';
-        await user.send(
-          `🎉 **${request.title}${year}** is now available on the media server.`,
-        );
+        await user.send({
+          content: `🎉 **${request.title}${year}** is now available on the media server.`,
+          allowedMentions: { parse: [] },
+        });
 
         const notifiedAt = new Date().toISOString();
         await updateTrackedRequest(request.providerRequestId, {
