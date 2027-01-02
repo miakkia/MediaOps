@@ -211,14 +211,25 @@ def discord_post(url, payload):
     response = requests.post(url, json=payload, timeout=15, allow_redirects=False)
     if 200 <= response.status_code < 300:
         return response
-    body = response.text.strip().replace("\n", " ")[:300]
-    suffix = f": {body}" if body else ""
-    raise RuntimeError(f"Discord webhook returned HTTP {response.status_code}{suffix}")
+    raise DiscordResponseError("webhook", response)
+
+
+class DiscordResponseError(RuntimeError):
+    def __init__(self, operation, response):
+        self.status = response.status_code
+        self.unknown_channel = False
+        if self.status == 400:
+            try:
+                payload = response.json()
+            except ValueError:
+                payload = None
+            if isinstance(payload, dict):
+                self.unknown_channel = payload.get("code") == 10003 or payload.get("message") == "Unknown Channel"
+        super().__init__(f"Discord {operation} returned HTTP {self.status}")
 
 
 def is_unknown_channel_error(error):
-    message = str(error)
-    return "HTTP 400" in message and ("Unknown Channel" in message or '"code": 10003' in message)
+    return isinstance(error, DiscordResponseError) and error.unknown_channel
 
 
 def discord_thread_exists(thread_id):
@@ -337,9 +348,7 @@ def update_thread_tags(thread_id, media_type, status_tag):
     )
     if 200 <= response.status_code < 300:
         return
-    body = response.text.strip().replace("\n", " ")[:300]
-    suffix = f": {body}" if body else ""
-    raise RuntimeError(f"Discord tag update returned HTTP {response.status_code}{suffix}")
+    raise DiscordResponseError("tag update", response)
 
 
 def _same_value(left, right):
