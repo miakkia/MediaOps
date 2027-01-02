@@ -77,6 +77,7 @@ if (commands.size === 0) {
 }
 
 const client = new Client({
+  allowedMentions: { parse: [], repliedUser: false },
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
