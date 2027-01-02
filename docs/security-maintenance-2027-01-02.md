@@ -10,6 +10,8 @@
 - Router webhook authentication rejects invalid modes and missing secrets when authentication is enabled.
 - Isolated router functional tests and command authorization regression tests.
 
+- Provider boundary regression tests ensure special characters remain literal search values, API keys stay in request headers and redirects are rejected. Ombi additionally refuses path traversal and ambiguous media IDs before network access.
+
 ## Compatibility
 
 Router authentication remains off by default for existing installations. Configure the provider to send the matching header before enabling required authentication. Optional mode accepts an absent header and is not equivalent to required mode. Never place secrets in webhook URLs. Keep the router private when authentication is off or optional.
@@ -17,6 +19,8 @@ Router authentication remains off by default for existing installations. Configu
 Discord command permission overrides cannot bypass the application's declared runtime permission requirements. Public Watch Party actions remain public.
 
 Pre-token `/request` buttons now expire rather than allowing a submission without requester-bound context. Users with old open request controls must run `/request` again. Current token-based controls retain their existing workflow; confirmation and cancellation require the owning Discord user, and a selection is single-use.
+
+Ombi now bounds search titles to 100 characters, consistent with Emby, Jellyfin and Seerr. Bare dot-segment titles and malformed numeric media IDs are invalid; reverse-proxy base paths continue to be supported. The tests inspect outbound URLs with mocked fetch; they do not attempt SQL queries or certify upstream database security.
 
 ## Release gate
 

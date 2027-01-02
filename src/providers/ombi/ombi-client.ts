@@ -122,10 +122,20 @@ export class OmbiClient {
     body?: unknown,
     options?: { userName?: string },
   ): Promise<T> {
-    const url = new URL(
-      path.replace(/^\/+/, ''),
-      `${this.baseUrl.toString().replace(/\/?$/, '/')}`,
-    );
+    const base = new URL(this.baseUrl);
+    base.pathname = base.pathname.replace(/\/+$/, '') + '/';
+    const pathOnly = path.split(/[?#]/, 1)[0] ?? '';
+    const hasDotSegment = pathOnly.split('/').some(segment => {
+      const normalized = segment.replace(/%2e/gi, '.');
+      return normalized === '.' || normalized === '..';
+    });
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\') || hasDotSegment) {
+      throw new RequestProviderError('Invalid Ombi API path.', 'configuration');
+    }
+    const url = new URL(path.slice(1), base);
+    if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) {
+      throw new RequestProviderError('Invalid Ombi API path.', 'configuration');
+    }
 
     const controller = new AbortController();
     const timeout = setTimeout(
