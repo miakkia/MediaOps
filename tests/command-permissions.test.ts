@@ -26,3 +26,9 @@ test('combined permissions require every declared bit', () => {
   assert.equal(canExecuteCommand(combined, true, new PermissionsBitField(PermissionFlagsBits.ManageGuild)), false);
   assert.equal(canExecuteCommand(combined, true, new PermissionsBitField(BigInt(combined))), true);
 });
+
+test('zero permission declaration is administrator-only', () => {
+  assert.equal(canExecuteCommand('0', true, new PermissionsBitField(0n)), false);
+  assert.equal(canExecuteCommand('0', true, new PermissionsBitField(PermissionFlagsBits.ManageGuild)), false);
+  assert.equal(canExecuteCommand('0', true, new PermissionsBitField(PermissionFlagsBits.Administrator)), true);
+});
