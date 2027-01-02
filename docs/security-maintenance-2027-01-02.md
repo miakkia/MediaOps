@@ -21,3 +21,7 @@ Discord command permission overrides cannot bypass the application's declared ru
 Before merging or publishing, review all CI results for the final commit, dependency and image audits, and the PR diff. Verify intended Watch Party notifications, public and restricted commands, provider requests, and router authentication on a non-production deployment. Preserve existing data and configuration. No release or deployment is implied by this document.
 
 Automated tests and scanners reduce risk but do not establish the absence of all vulnerabilities or regressions. Injection checks in this repository do not certify upstream provider databases.
+
+## Required platform compatibility
+
+Unraid and ASUSTOR ADM (including AS5404T) are both release targets. Do not introduce host-specific dependencies into the portable Docker images. Before stable publication, validate on both platforms: container startup and restart, persistent volume ownership and existing data, Discord commands and intended mentions, provider connectivity (Emby/Ombi and Jellyfin/Seerr), router authentication, and rollback to the previous image. GitHub-hosted Linux CI is necessary but does not replace these host checks. A regression on either platform blocks stable publication.
