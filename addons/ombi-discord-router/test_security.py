@@ -61,5 +61,24 @@ class RouterSecurityTests(unittest.TestCase):
             self.assertEqual(payload["allowed_mentions"], {"parse": ["everyone"]})
 
 
+    def test_discord_error_body_is_not_exposed(self):
+        response = Mock(status_code=400)
+        response.json.return_value = {"code": 10003, "message": "private-canary"}
+        with patch.object(core.requests, "post", return_value=response):
+            with self.assertRaises(core.DiscordResponseError) as caught:
+                core.discord_post("https://discord.invalid/webhook", {})
+        self.assertTrue(core.is_unknown_channel_error(caught.exception))
+        self.assertNotIn("private-canary", str(caught.exception))
+
+    def test_other_errors_do_not_trigger_thread_recreation(self):
+        response = Mock(status_code=400)
+        response.json.return_value = {"code": 123, "message": "contains Unknown Channel text"}
+        self.assertFalse(core.is_unknown_channel_error(core.DiscordResponseError("webhook", response)))
+        response.json.side_effect = ValueError("private-canary")
+        error = core.DiscordResponseError("webhook", response)
+        self.assertFalse(core.is_unknown_channel_error(error))
+        self.assertNotIn("private-canary", str(error))
+
+
 if __name__ == "__main__":
     unittest.main()
