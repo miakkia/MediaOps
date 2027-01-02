@@ -143,6 +143,14 @@ client.on(Events.InteractionCreate, async interaction => {
   }
 
   try {
+    const requiredPermissions = command.data.toJSON().default_member_permissions;
+    if (requiredPermissions != null && (!interaction.inGuild() || !interaction.memberPermissions?.has(BigInt(requiredPermissions)))) {
+      await interaction.reply({
+        content: '⛔ Permission denied / Permission refusée.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
     await command.execute(interaction);
   } catch (error) {
     console.error('Discord command failed: [omitted]');
